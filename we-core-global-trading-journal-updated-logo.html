@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trade Journal</title>
+<style>
+:root{--bg:#0b1020;--panel:#141c30;--panel2:#1b2640;--text:#edf2ff;--muted:#9ba8c4;--line:#293653;--green:#28c98b;--red:#ff647c;--blue:#7aa7ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1100px;margin:auto;padding:24px 16px 48px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+h1{font-size:27px;margin:0;letter-spacing:-.6px}.sub{color:var(--muted);margin-top:4px;font-size:13px}
+button,.btn{border:0;border-radius:10px;padding:11px 15px;background:var(--blue);color:#091225;font-weight:700;cursor:pointer}
+button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}button.danger{background:#492333;color:#ffdce3}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.stat,.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:16px}
+.stat .label{font-size:12px;color:var(--muted)}.stat .value{font-size:24px;font-weight:750;margin-top:6px}
+.green{color:var(--green)}.red{color:var(--red)}
+.layout{display:grid;grid-template-columns:360px 1fr;gap:16px;align-items:start}
+h2{font-size:17px;margin:0 0 14px}.field{margin-bottom:11px}label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+input,select,textarea{width:100%;background:#0e1628;border:1px solid var(--line);border-radius:9px;padding:10px;color:var(--text);font:inherit;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--blue)}textarea{min-height:74px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);font-size:13px;white-space:nowrap}
+th{color:var(--muted);font-weight:600}.empty{color:var(--muted);text-align:center;padding:28px}
+.trade-meta{color:var(--muted);font-size:11px}.pill{display:inline-block;padding:3px 8px;border-radius:20px;background:var(--panel2);font-size:11px}
+.small{padding:6px 9px;font-size:12px}.foot{color:var(--muted);font-size:12px;margin-top:14px}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:420px){.wrap{padding:18px 11px}.stat{padding:12px}.stat .value{font-size:20px}h1{font-size:23px}}
+
+.calendar-panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:16px;margin-bottom:16px}
+.cal-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.cal-nav{display:flex;align-items:center;gap:8px}.cal-nav button{padding:7px 11px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal-dow{text-align:center;color:var(--muted);font-size:11px;padding:5px 0}
+.cal-day{min-height:76px;background:#0e1628;border:1px solid var(--line);border-radius:9px;padding:7px 5px;text-align:left;overflow:hidden}
+.cal-day.blank{background:transparent;border-color:transparent}
+.cal-day .daynum{font-size:12px;color:var(--muted)}
+.cal-day .daypnl{display:block;font-size:12px;font-weight:750;margin-top:7px;overflow-wrap:anywhere}
+.cal-day .daycount{display:block;font-size:10px;color:var(--muted);margin-top:2px}
+.cal-day.profit{border-color:#207b60;background:#102a29}.cal-day.loss{border-color:#85394a;background:#301d2b}
+.cal-summary{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:12px}
+.cal-summary b{color:var(--text);font-size:14px;margin-left:4px}
+@media(max-width:500px){.cal-grid{gap:3px}.cal-day{min-height:63px;padding:5px 3px}.cal-day .daypnl{font-size:10px}.cal-day .daycount{font-size:9px}}
+
+
+/* Royal-blue and white theme inspired by the supplied reference */
+:root{--bg:#3a3aff;--panel:#ffffff;--panel2:#eef0ff;--text:#17174d;--muted:#55558a;--line:#d7d9ff;--green:#13865d;--red:#d52d4b;--blue:#3a3aff}
+body{background:#3a3aff;color:#fff}
+.stat,.panel,.calendar-panel{background:#fff;color:#17174d;border:1px solid rgba(255,255,255,.7);box-shadow:0 8px 24px rgba(20,20,120,.12)}
+.stat .label,label,.sub,.trade-meta,.foot,.cal-summary,th,.cal-day .daynum,.cal-day .daycount{color:#55558a}
+.stat .value,h2,h1{color:#17174d}
+input,select,textarea{background:#f7f7ff;color:#17174d;border:1px solid #d7d9ff}
+input:focus,select:focus,textarea:focus{border-color:#3a3aff;box-shadow:0 0 0 2px rgba(58,58,255,.12)}
+button,.btn{background:#3a3aff;color:#fff;border:1px solid #3a3aff}
+button.secondary{background:#fff;color:#3a3aff;border:1px solid #c9cbff}
+button.danger{background:#fff0f2;color:#bd2440;border:1px solid #ffd0d9}
+.pill{background:#eef0ff;color:#3a3aff}
+.cal-day{background:#f7f7ff;border:1px solid #d7d9ff;color:#17174d}
+.cal-day.blank{background:transparent;border-color:transparent}
+.cal-day.profit{border-color:#65cba7;background:#e9fff6}
+.cal-day.loss{border-color:#f19aaa;background:#fff0f3}
+.cal-summary b{color:#17174d}
+th,td{border-bottom:1px solid #e3e4ff}
+@media(max-width:800px){body{background:#3a3aff}}
+</style>
+
+<style>
+#brandSplash{position:fixed;inset:0;z-index:99999;background:#3a3aff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;color:#fff;opacity:1;visibility:visible;transition:opacity .7s ease,visibility .7s ease}
+#brandSplash.hide{opacity:0;visibility:hidden;pointer-events:none}
+#brandSplash img{width:min( min(58vw,260px),260px);height:auto;display:block;border-radius:0}
+#brandSplash .brand-name{font:800 clamp(24px,5vw,42px)/1.1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;letter-spacing:.18em;text-align:center;color:#fff}
+#brandSplash .brand-line{width:54px;height:4px;border-radius:10px;background:#fff;opacity:.9}
+@media(prefers-reduced-motion:reduce){#brandSplash{transition:none}}
+</style>
+</head>
+<body>
+<div id="brandSplash" aria-label="WE CORE GLOBAL">
+  <img src="data:image/webp;base64,UklGRvYxAABXRUJQVlA4WAoAAAAgAAAA/wcA/wcASUNDUMgBAAAAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADZWUDggCDAAAHDcA50BKgAIAAg+MRiLRKIhoRBJHAAgAwS0t34tzP2v3BSV/gf9oRuefPaR/qz1X9/XVfv36b+Sf9w/z/+c6ynYnvR+xn8s///bw1T9gHuTeU/kP99/FL+4//////j/9Zvcr5gH8K/iP+C/Ej/Af/////mr0TeZL+of0P/w/4z/4fDT0gH6p/+P9/+579Ar90PVp/6X7JfBj+zf/V/t/7//QN/J/679//cAegB61/xvdZ3ED5V7xcmH8kvyq/KnYXtYf2/8meAqJ7yOLSzkiz0X9r+1HnT/PP8f7An8x/uX3j/Gd6+/2W///uRfrd//wF0Wc5BGxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sMsgo6ac8k8k8k8k8k8k8k8k8k8k8k8k8k8ipaOEF05VnOQRsQVHO8UdmAHcSOeSeSeSeSeSeSeSeSeSeSeSeSeRUq1NToDBpzkEbEFRz2xF4gqOe2IvEFRz2xF4gqOe2IvEFRz4tJdeL+NWXqwM5fFJ8S68vz2xF4gqOUKobS6MvL89raPMw1EwRsQVHPbEXiCo57Yi8QVHPbEXiCo57Yi8QVHPbEXjLp7mxBUc9sLp8S68vz2xF4gqOUKoauvL89sReqT3NiCo57Yi8QVHPbEXiCo57Yi8QVHPbEXiCo57Yi8QVjLUTBGxBUc7zUhPoy8vz2xF4gmyqGrry/PbEXqk9zYgqOe2IvEFRz2xF4gqOe2IvEFRz2xF4gqOe2IvEFYy1EwRsQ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xBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiLxBUc9sReIKjntiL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" alt="WE CORE GLOBAL logo">
+  <div class="brand-line"></div>
+  <div class="brand-name">WE CORE GLOBAL</div>
+</div>
+<script>
+(function(){
+  const splash=document.getElementById('brandSplash');
+  window.addEventListener('load',()=>{
+    setTimeout(()=>splash.classList.add('hide'),2600);
+    setTimeout(()=>splash.remove(),3400);
+  });
+})();
+</script>
+
+<div class="wrap">
+  <header class="top">
+    <div><h1>📈 Trade Journal</h1><div class="sub">Track your trades. Review your decisions. Improve your process.</div></div>
+    <div class="actions" style="margin:0"><button class="secondary" id="exportBtn">Export CSV</button><button class="secondary" id="exportPdfBtn">Export PDF</button><button class="secondary" id="clearBtn">Clear all</button></div>
+  </header>
+
+  <section class="stats">
+    <div class="stat"><div class="label">Total trades</div><div class="value" id="total">0</div></div>
+    <div class="stat"><div class="label">Net P/L</div><div class="value" id="net">$0.00</div></div>
+    <div class="stat"><div class="label">Win rate</div><div class="value" id="winrate">0%</div></div>
+    <div class="stat"><div class="label">Wins / Losses</div><div class="value" id="wl">0 / 0</div></div>
+  </section>
+
+
+  <section class="calendar-panel">
+    <div class="cal-head">
+      <div><h2 style="margin:0">P/L Calendar</h2><div class="sub">Daily profit and loss from your saved trades</div></div>
+      <div class="cal-nav"><button type="button" class="secondary" id="prevMonth" aria-label="Previous month">‹</button><strong id="calMonth">Month</strong><button type="button" class="secondary" id="nextMonth" aria-label="Next month">›</button></div>
+    </div>
+    <div class="cal-grid" id="calendarGrid"></div>
+    <div class="cal-summary">
+      <span>Monthly P/L <b id="monthPnl">$0.00</b></span>
+      <span>Trading days <b id="monthDays">0</b></span>
+      <span>Trades <b id="monthTrades">0</b></span>
+    </div>
+  </section>
+
+  <main class="layout">
+    <section class="panel">
+      <h2 id="formTitle">Add a trade</h2>
+      <form id="tradeForm">
+        <div class="two">
+          <div class="field"><label for="date">Date</label><input id="date" type="date" required></div>
+          <div class="field"><label for="symbol">Symbol</label><input id="symbol" value="XAUUSD" required></div>
+        </div>
+        <div class="two">
+          <div class="field"><label for="side">Direction</label><select id="side"><option>Buy</option><option>Sell</option></select></div>
+          <div class="field"><label for="result">Result</label><select id="result"><option>Win</option><option>Loss</option><option>Break-even</option></select></div>
+        </div>
+        <div class="two">
+          <div class="field"><label for="entry">Entry price</label><input id="entry" type="number" step="any" placeholder="e.g. 2650.50"></div>
+          <div class="field"><label for="exit">Exit price</label><input id="exit" type="number" step="any" placeholder="e.g. 2655.50"></div>
+        </div>
+        <div class="two">
+          <div class="field"><label for="tp">Take Profit (TP)</label><input id="tp" type="number" step="any" placeholder="TP price"></div>
+          <div class="field"><label for="sl">Stop Loss (SL)</label><input id="sl" type="number" step="any" placeholder="SL price"></div>
+        </div>
+        <div class="two">
+          <div class="field"><label for="lot">Lot size</label><input id="lot" type="number" step="any" min="0" placeholder="e.g. 0.01"></div>
+          <div class="field"><label for="contractSize">Contract size (oz / lot)</label><input id="contractSize" type="number" step="any" min="0.01" value="100"></div>
+        </div>
+        <div class="two">
+          <div class="field"><label for="pnl">Actual Profit / Loss ($)</label><input id="pnl" type="number" step="any" placeholder="Enter closed-trade P/L" required></div>
+          <div class="field"><label>Auto estimate</label><div style="background:#0e1628;border:1px solid var(--line);border-radius:9px;padding:9px 10px;font-size:12px"><div>TP: <b id="expectedProfit" class="green">—</b></div><div>SL: <b id="expectedLoss" class="red">—</b></div></div></div>
+        </div>
+        <div class="foot">Estimate uses (price difference × lot size × contract size). Default XAUUSD contract size is 100 oz per lot; confirm your broker's contract specification. Spread, commission and swap are excluded.</div>
+        <div class="field"><label for="entryType">Order Flow Entry Type</label><select id="entryType"><option>ID Candle Entry</option><option>Absorption Entry</option></select></div>
+        <div class="field"><label for="notes">Mistakes / Lessons learned</label><textarea id="notes" placeholder="Why did you enter? What went well? What will you improve?"></textarea></div>
+        <div class="actions"><button type="submit" id="saveBtn">Save trade</button><button type="button" class="secondary" id="cancelEdit" style="display:none">Cancel edit</button></div>
+      </form>
+      <div class="foot">Your journal is saved in this browser on this device. Export CSV regularly as a backup.</div>
+    </section>
+
+    <section class="panel">
+      <div class="top" style="margin-bottom:8px"><h2 style="margin:0">Trade history</h2><span class="pill" id="countPill">0 records</span></div>
+      <div class="table-wrap">
+        <table><thead><tr><th>Date</th><th>Symbol</th><th>Side</th><th>Entry type</th><th>P/L</th><th>Notes</th><th>Action</th></tr></thead>
+        <tbody id="tradeRows"><tr><td colspan="7" class="empty">No trades yet. Add your first trade.</td></tr></tbody></table>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+const KEY='simpleTradeJournal_v1';
+let trades=JSON.parse(localStorage.getItem(KEY)||'[]'), editingId=null;
+let calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);
+const $=id=>document.getElementById(id);
+const money=n=>(n<0?'-$':'$')+Math.abs(n).toFixed(2);
+function persist(){localStorage.setItem(KEY,JSON.stringify(trades));render()}
+function render(){
+  const total=trades.length, wins=trades.filter(t=>t.result==='Win').length, losses=trades.filter(t=>t.result==='Loss').length;
+  const net=trades.reduce((s,t)=>s+Number(t.pnl||0),0);
+  $('total').textContent=total;$('net').textContent=money(net);$('net').className='value '+(net>0?'green':net<0?'red':'');
+  $('winrate').textContent=(total?(wins/total*100):0).toFixed(1)+'%';$('wl').textContent=wins+' / '+losses;$('countPill').textContent=total+' records';
+  const rows=[...trades].sort((a,b)=>b.date.localeCompare(a.date)).map(t=>`<tr>
+    <td>${esc(t.date)}</td><td><b>${esc(t.symbol)}</b></td><td>${esc(t.side)}</td><td>${esc(t.entryType || t.setup || "—")}</td>
+    <td class="${t.pnl>0?'green':t.pnl<0?'red':''}">${money(Number(t.pnl))}</td>
+    <td title="${esc(t.notes)}">${esc(t.notes||'—').slice(0,35)}</td>
+    <td><button class="secondary small" onclick="editTrade('${t.id}')">Edit</button> <button class="danger small" onclick="deleteTrade('${t.id}')">Delete</button></td>
+  </tr>`).join('');
+  $('tradeRows').innerHTML=rows||'<tr><td colspan="7" class="empty">No trades yet. Add your first trade.</td></tr>';
+  renderCalendar();
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+function renderCalendar(){
+ const year=calendarMonth.getFullYear(), month=calendarMonth.getMonth();
+ $('calMonth').textContent=calendarMonth.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+ const first=new Date(year,month,1), days=new Date(year,month+1,0).getDate();
+ const offset=first.getDay();
+ const monthTrades=trades.filter(t=>{const d=new Date(t.date+'T00:00:00');return d.getFullYear()===year&&d.getMonth()===month});
+ const byDay={};
+ monthTrades.forEach(t=>{const day=Number(t.date.slice(8,10));if(!byDay[day])byDay[day]={pnl:0,count:0};byDay[day].pnl+=Number(t.pnl||0);byDay[day].count++});
+ const total=monthTrades.reduce((s,t)=>s+Number(t.pnl||0),0);
+ const tradingDays=Object.keys(byDay).length;
+ $('monthPnl').textContent=money(total);$('monthPnl').className=total>0?'green':total<0?'red':'';
+ $('monthDays').textContent=tradingDays;$('monthTrades').textContent=monthTrades.length;
+ const names=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+ let cells=names.map(n=>`<div class="cal-dow">${n}</div>`).join('');
+ for(let i=0;i<offset;i++)cells+='<div class="cal-day blank"></div>';
+ for(let day=1;day<=days;day++){
+   const d=byDay[day], cls=d?(d.pnl>0?'profit':d.pnl<0?'loss':''):'';
+   cells+=`<div class="cal-day ${cls}"><span class="daynum">${day}</span>${d?`<span class="daypnl ${d.pnl>0?'green':d.pnl<0?'red':''}">${money(d.pnl)}</span><span class="daycount">${d.count} trade${d.count===1?'':'s'}</span>`:''}</div>`;
+ }
+ $('calendarGrid').innerHTML=cells;
+}
+$('prevMonth').onclick=()=>{calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()-1,1);renderCalendar()};
+$('nextMonth').onclick=()=>{calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+1,1);renderCalendar()};
+
+
+function calculateEstimates(){
+ const entry=Number($('entry').value), lot=Number($('lot').value), size=Number($('contractSize').value||100);
+ const tp=$('tp').value===''?null:Number($('tp').value), sl=$('sl').value===''?null:Number($('sl').value);
+ const side=$('side').value;
+ const fmt=v=>v===null?'—':money(v);
+ const valid=Number.isFinite(entry)&&entry>0&&Number.isFinite(lot)&&lot>0&&Number.isFinite(size)&&size>0;
+ let profit=null,loss=null;
+ if(valid&&tp!==null)profit=(side==='Buy'?tp-entry:entry-tp)*lot*size;
+ if(valid&&sl!==null)loss=(side==='Buy'?sl-entry:entry-sl)*lot*size;
+ $('expectedProfit').textContent=fmt(profit);
+ $('expectedLoss').textContent=fmt(loss);
+ $('expectedProfit').className=profit===null?'':(profit>=0?'green':'red');
+ $('expectedLoss').className=loss===null?'':(loss<=0?'red':'green');
+}
+['entry','tp','sl','lot','contractSize','side'].forEach(id=>$(id).addEventListener('input',calculateEstimates));
+
+function resetForm(){ $('tradeForm').reset();$('date').value=new Date().toISOString().slice(0,10);$('symbol').value='XAUUSD';$('contractSize').value=100;calculateEstimates();editingId=null;$('formTitle').textContent='Add a trade';$('saveBtn').textContent='Save trade';$('cancelEdit').style.display='none';}
+$('date').value=new Date().toISOString().slice(0,10);
+$('tradeForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const t={id:editingId||String(Date.now()),date:$('date').value,symbol:$('symbol').value.trim().toUpperCase(),side:$('side').value,result:$('result').value,entry:$('entry').value,exit:$('exit').value,tp:$('tp').value,sl:$('sl').value,lot:$('lot').value,contractSize:$('contractSize').value,pnl:Number($('pnl').value),entryType:$('entryType').value,notes:$('notes').value.trim()};
+ if(editingId) trades=trades.map(x=>x.id===editingId?t:x); else trades.push(t);
+ persist();resetForm();
+});
+window.editTrade=id=>{const t=trades.find(x=>x.id===id);if(!t)return;editingId=id;for(const k of ['date','symbol','side','result','entry','exit','tp','sl','lot','contractSize','pnl','entryType','notes'])$(k).value=(k==='entryType'?(t.entryType || 'ID Candle Entry'):k==='contractSize'?(t.contractSize||100):t[k])??'';calculateEstimates();$('formTitle').textContent='Edit trade';$('saveBtn').textContent='Update trade';$('cancelEdit').style.display='inline-block';window.scrollTo({top:0,behavior:'smooth'})};
+window.deleteTrade=id=>{if(confirm('Delete this trade?')){trades=trades.filter(t=>t.id!==id);persist();if(editingId===id)resetForm()}};
+$('cancelEdit').onclick=resetForm;
+$('clearBtn').onclick=()=>{if(confirm('Delete every saved trade? This cannot be undone.')){trades=[];persist();resetForm()}};
+
+$('exportPdfBtn').onclick=()=>{
+ const sorted=[...trades].sort((a,b)=>a.date.localeCompare(b.date));
+ const net=trades.reduce((s,t)=>s+Number(t.pnl||0),0);
+ const wins=trades.filter(t=>t.result==='Win').length;
+ const losses=trades.filter(t=>t.result==='Loss').length;
+ const rate=trades.length?(wins/trades.length*100):0;
+ const rows=sorted.map(t=>`<tr>
+   <td>${esc(t.date)}</td><td>${esc(t.symbol)}</td><td>${esc(t.side)}</td>
+   <td>${esc(t.entryType||t.setup||'—')}</td><td>${esc(t.entry||'—')}</td><td>${esc(t.exit||'—')}</td>
+   <td>${esc(t.lot||'—')}</td><td class="${Number(t.pnl)>=0?'pos':'neg'}">${money(Number(t.pnl))}</td>
+   <td>${esc(t.notes||'—')}</td></tr>`).join('');
+ const w=window.open('','_blank');
+ if(!w){alert('Please allow pop-ups to export the PDF.');return;}
+ w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Trading Journal Report</title>
+ <style>
+ body{font-family:Arial,sans-serif;color:#172033;padding:28px}
+ h1{margin:0 0 5px;font-size:24px}p{color:#586174;margin:0 0 18px}
+ .summary{display:flex;gap:25px;flex-wrap:wrap;margin:18px 0 24px}
+ .summary div{border:1px solid #d9deea;border-radius:8px;padding:10px 14px;min-width:100px}
+ .summary b{display:block;font-size:18px;margin-top:4px}
+ table{width:100%;border-collapse:collapse;font-size:10px}
+ th,td{border:1px solid #d9deea;padding:7px;text-align:left;vertical-align:top}
+ th{background:#edf1f8}.pos{color:#087a50}.neg{color:#c02e48}
+ @page{size:landscape;margin:12mm}
+ @media print{body{padding:0}}
+ </style></head><body>
+ <h1>Trading Journal Report</h1><p>Order Flow journal · Generated ${new Date().toLocaleString()}</p>
+ <div class="summary">
+ <div>Total trades<b>${trades.length}</b></div>
+ <div>Net P/L<b>${money(net)}</b></div>
+ <div>Win rate<b>${rate.toFixed(1)}%</b></div>
+ <div>Wins / Losses<b>${wins} / ${losses}</b></div>
+ </div>
+ <table><thead><tr><th>Date</th><th>Symbol</th><th>Side</th><th>Entry type</th><th>Entry</th><th>Exit</th><th>TP</th><th>SL</th><th>Lot</th><th>P/L</th><th>Notes</th></tr></thead>
+ <tbody>${rows||'<tr><td colspan="11">No trades recorded.</td></tr>'}</tbody></table>
+ <script>window.onload=()=>window.print();<\/script></body></html>`);
+ w.document.close();
+};
+
+$('exportBtn').onclick=()=>{
+ const cols=['date','symbol','side','result','entry','exit','tp','sl','lot','contractSize','pnl','entryType','notes'];
+ const csv=[cols.join(','),...trades.map(t=>cols.map(k=>'"'+String(t[k]??'').replace(/"/g,'""')+'"').join(','))].join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='trade-journal.csv';a.click();URL.revokeObjectURL(a.href);
+};
+render();
+</script>
+</body>
+</html>
