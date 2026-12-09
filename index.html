@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trade Journal</title>
+<style>
+/* ---------- Theme: WE CORE GLOBAL royal-blue & white ---------- */
+/* Previously there were two full :root blocks (a dark theme, then a second
+   block that overrode almost every value with the blue/white look below).
+   The dark theme was never actually visible, so it has been removed and
+   this is just the one theme that was really in effect. */
+:root{
+  --bg:#3a3aff;       /* page background */
+  --panel:#ffffff;    /* card background (stats, form, table, calendar) */
+  --panel2:#eef0ff;   /* soft tint for the record-count pill */
+  --text:#17174d;     /* main text on panels */
+  --muted:#55558a;    /* secondary / label text on panels */
+  --line:#d7d9ff;     /* borders on panels and inputs */
+  --green:#13865d;    /* profit */
+  --red:#d52d4b;      /* loss */
+  --blue:#3a3aff;     /* brand accent (buttons, focus ring, links) */
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#fff;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+
+/* ---------- Page header ---------- */
+.wrap{max-width:1100px;margin:auto;padding:24px 16px 48px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+h1{font-size:27px;margin:0;letter-spacing:-.6px;color:#fff}
+.sub{color:rgba(255,255,255,.78);margin-top:4px;font-size:13px}
+h2{font-size:17px;margin:0 0 14px}
+
+/* ---------- Account selector ---------- */
+.account-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.account-controls select{width:auto;min-width:150px;background:#fff;color:var(--text);border:1px solid #c9cbff;border-radius:10px;padding:10px 12px;font:inherit}
+@media(max-width:500px){.account-controls{width:100%}.account-controls select{flex:1}}
+
+/* ---------- Buttons ---------- */
+button,.btn{border:1px solid var(--blue);border-radius:10px;padding:11px 15px;background:var(--blue);color:#fff;font-weight:700;cursor:pointer}
+button.secondary{background:#fff;color:var(--blue);border:1px solid #c9cbff}
+button.danger{background:#fff0f2;color:#bd2440;border:1px solid #ffd0d9}
+.small{padding:6px 9px;font-size:12px}
+
+/* ---------- Cards (stat tiles, form panel, table panel, calendar) ---------- */
+.stat,.panel,.calendar-panel{background:var(--panel);color:var(--text);border:1px solid rgba(255,255,255,.7);border-radius:15px;padding:16px;box-shadow:0 8px 24px rgba(20,20,120,.12)}
+.calendar-panel{margin-bottom:16px}
+
+/* ---------- Stat tiles ---------- */
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:18px}
+.stat .label{font-size:12px;color:var(--muted)}
+.stat .value{font-size:24px;font-weight:750;margin-top:6px}
+.stat .balance-edit{margin-top:6px;font-size:11px;color:var(--muted);display:flex;align-items:center;gap:5px}
+.stat .balance-edit input{width:auto;flex:1;min-width:0;background:transparent;border:0;border-bottom:1px dashed var(--line);padding:2px 0;font:inherit;font-size:12px;color:var(--text)}
+.stat .balance-edit input:focus{outline:none;border-bottom-color:var(--blue)}
+.green{color:var(--green)}
+.red{color:var(--red)}
+
+/* ---------- Two-column responsive layout ---------- */
+.layout{display:grid;grid-template-columns:360px 1fr;gap:16px;align-items:start}
+@media(max-width:800px){
+  .layout{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:420px){
+  .wrap{padding:18px 11px}
+  .stat{padding:12px}
+  .stat .value{font-size:20px}
+  h1{font-size:23px}
+}
+
+/* ---------- Form fields ---------- */
+.field{margin-bottom:11px}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+input,select,textarea{width:100%;background:#f7f7ff;border:1px solid var(--line);border-radius:9px;padding:10px;color:var(--text);font:inherit;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 2px rgba(58,58,255,.12)}
+textarea{min-height:74px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.foot{color:var(--muted);font-size:12px;margin-top:14px}
+
+/* ---------- Trade history table ---------- */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{text-align:left;padding:11px 9px;border-bottom:1px solid #e3e4ff;font-size:13px;white-space:nowrap}
+th{color:var(--muted);font-weight:600}
+.empty{color:var(--muted);text-align:center;padding:28px}
+.pill{display:inline-block;padding:3px 8px;border-radius:20px;background:var(--panel2);color:var(--blue);font-size:11px}
+
+/* ---------- TradingView chart ---------- */
+.tradingview-panel{margin-bottom:16px}
+.tradingview-frame{position:relative;width:100%;height:680px;min-height:520px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.tradingview-widget-container{height:100%;width:100%}
+.tradingview-widget-container__widget{height:calc(100% - 32px);width:100%}
+.tradingview-widget-copyright{height:32px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#555}
+.tradingview-widget-copyright a{color:#2962ff;text-decoration:none}
+@media(max-width:600px){.tradingview-frame{height:560px;min-height:460px}}
+
+/* Separate TradingView watchlist */
+.chart-workspace{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:14px;align-items:stretch;margin-top:14px}
+.watchlist-panel{border:1px solid var(--line);border-radius:13px;padding:13px;background:var(--panel);min-width:0}
+.watchlist-panel h3{font-size:15px;margin:0 0 10px}
+.watchlist-add{display:flex;gap:6px;margin-bottom:10px}
+.watchlist-add input{width:100%;min-width:0;min-height:38px;font-size:12px}
+.watchlist-add button{white-space:nowrap;padding:7px 10px;font-size:12px}
+.watchlist-items{display:flex;flex-direction:column;gap:6px}
+.watchlist-item{display:flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:9px;padding:4px;background:#fff}
+.watchlist-symbol{flex:1;text-align:left;background:transparent;color:var(--text);border:0;min-height:34px;padding:6px 8px;font-size:12px;font-weight:650}
+.watchlist-symbol.active{background:#edf0ff;color:#303b9e;border-radius:7px}
+.watchlist-remove{background:transparent;color:var(--muted);border:0;min-height:30px;padding:4px 8px}
+.watchlist-note{font-size:10px;color:var(--muted);line-height:1.45;margin-top:10px}
+@media(max-width:850px){.chart-workspace{grid-template-columns:minmax(0,1fr)}}
+/* Drawing favourites toolbar + persistent annotation layer */
+.drawing-favs{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 10px;padding:10px;background:#f7f8ff;border:1px solid var(--line);border-radius:12px}
+.drawing-favs-label{font-size:12px;font-weight:800;color:var(--text);margin-right:3px;white-space:nowrap}
+.draw-tool{background:#fff!important;color:#34409b!important;border:1px solid #d9def7!important;min-height:34px!important;padding:6px 10px!important;font-size:12px!important;border-radius:8px!important}
+.draw-tool.active{background:#3949d8!important;color:#fff!important;border-color:#3949d8!important}
+.draw-action{background:#eef0ff!important;color:#3949d8!important;border:1px solid #d9def7!important;min-height:34px!important;padding:6px 10px!important;font-size:12px!important;border-radius:8px!important}
+#drawingOverlay{position:absolute;inset:0;width:100%;height:100%;z-index:20;pointer-events:none;touch-action:none}
+#drawingOverlay.enabled{pointer-events:auto;cursor:crosshair}
+.draw-hint{font-size:11px;color:var(--muted);margin:0 0 9px}
+@media(max-width:600px){.drawing-favs{gap:5px;padding:8px}.draw-tool,.draw-action{font-size:11px!important;padding:6px 8px!important;min-height:32px!important}.drawing-favs-label{width:100%}}
+
+
+/* ---------- P/L calendar ---------- */
+.cal-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.calendar-panel .sub{color:var(--muted)} /* this .sub sits on the white panel, not the blue page */
+.cal-nav{display:flex;align-items:center;gap:8px}
+.cal-nav button{padding:7px 11px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal-dow{text-align:center;color:var(--muted);font-size:11px;padding:5px 0}
+.cal-day{min-height:76px;background:#f7f7ff;border:1px solid var(--line);border-radius:9px;padding:7px 5px;text-align:left;overflow:hidden;color:var(--text)}
+.cal-day.blank{background:transparent;border-color:transparent}
+.cal-day .daynum{font-size:12px;color:var(--muted)}
+.cal-day .daypnl{display:block;font-size:12px;font-weight:750;margin-top:7px;overflow-wrap:anywhere}
+.cal-day .daycount{display:block;font-size:10px;color:var(--muted);margin-top:2px}
+.cal-day.profit{border-color:#65cba7;background:#e9fff6}
+.cal-day.loss{border-color:#f19aaa;background:#fff0f3}
+.cal-summary{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:12px}
+.cal-summary b{color:var(--text);font-size:14px;margin-left:4px}
+@media(max-width:500px){
+  .cal-grid{gap:3px}
+  .cal-day{min-height:63px;padding:5px 3px}
+  .cal-day .daypnl{font-size:10px}
+  .cal-day .daycount{font-size:9px}
+}
+</style>
+
+<style>
+#brandSplash{position:fixed;inset:0;z-index:99999;background:#3a3aff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;color:#fff;opacity:1;visibility:visible;overflow:hidden}
+#brandSplash:before{content:"";position:absolute;width:min(78vw,560px);aspect-ratio:1;border:1px solid rgba(255,255,255,.18);border-radius:50%;animation:splashRing 3.4s ease-out both}
+#brandSplash:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.16) 48%,transparent 61%);transform:translateX(-120%);animation:splashShine 1.5s ease-in-out .9s both}
+#brandSplash img{position:relative;z-index:1;width:min( min(76vw,360px),360px);height:auto;display:block;border-radius:0;opacity:0;transform:scale(.55) rotate(-9deg);filter:drop-shadow(0 18px 28px rgba(0,0,0,.16));animation:logoReveal 1.15s cubic-bezier(.16,1,.3,1) .15s forwards,logoFloat 2.1s ease-in-out 1.35s infinite}
+#brandSplash .brand-name{position:relative;z-index:1;font:800 clamp(24px,5vw,42px)/1.1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;letter-spacing:.18em;text-align:center;color:#fff;opacity:0;transform:translateY(18px);animation:nameReveal .8s ease-out 1s forwards}
+#brandSplash .brand-line{position:relative;z-index:1;width:0;height:4px;border-radius:10px;background:#fff;opacity:.95;animation:lineReveal .65s ease-out 1.15s forwards}
+#brandSplash.hide{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .8s ease,visibility .8s ease}
+@keyframes logoReveal{0%{opacity:0;transform:scale(.55) rotate(-9deg);filter:blur(12px)}70%{opacity:1;transform:scale(1.06) rotate(2deg);filter:blur(0)}100%{opacity:1;transform:scale(1) rotate(0);filter:blur(0)}}
+@keyframes logoFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes nameReveal{to{opacity:1;transform:translateY(0)}}
+@keyframes lineReveal{to{width:74px}}
+@keyframes splashRing{0%{transform:scale(.45);opacity:0}35%{opacity:.55}100%{transform:scale(1.18);opacity:0}}
+@keyframes splashShine{0%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+@media(prefers-reduced-motion:reduce){#brandSplash:before,#brandSplash:after,#brandSplash img,#brandSplash .brand-name,#brandSplash .brand-line{animation:none;opacity:1;transform:none}#brandSplash .brand-line{width:74px}}
+
+/* ---------- Refined desktop + mobile interface ---------- */
+:root{
+  --bg:#eef1ff;
+  --panel:#ffffff;
+  --panel2:#eef0ff;
+  --text:#171a3b;
+  --muted:#68708d;
+  --line:#e2e6f3;
+  --green:#12845c;
+  --red:#d52d4b;
+  --blue:#3949d8;
+}
+body{
+  background:radial-gradient(ellipse at top left,#e2e7ff 0%,#f5f6fc 48%,#edf0f8 100%);
+  color:var(--text);
+}
+.wrap{max-width:1440px;padding:28px 24px 56px}
+.top{
+  background:rgba(255,255,255,.92);
+  color:var(--text);
+  padding:18px 20px;
+  border:1px solid var(--line);
+  border-radius:18px;
+  box-shadow:0 8px 28px rgba(28,42,100,.07);
+}
+h1{color:var(--text);font-size:clamp(22px,2.2vw,30px)}
+.top .sub{color:var(--muted)}
+.account-controls select{min-height:42px}
+button,.btn{min-height:40px;transition:transform .15s ease,box-shadow .15s ease,background .15s ease}
+button:hover,.btn:hover{transform:translateY(-1px);box-shadow:0 5px 14px rgba(57,73,216,.14)}
+button:active,.btn:active{transform:translateY(0)}
+.stat,.panel,.calendar-panel{
+  border:1px solid var(--line);
+  border-radius:17px;
+  box-shadow:0 8px 26px rgba(28,42,100,.065);
+}
+.stats{gap:14px}
+.stat{padding:18px}
+.stat .value{font-size:clamp(21px,2vw,28px);letter-spacing:-.5px}
+.layout{grid-template-columns:minmax(300px,370px) minmax(0,1fr);gap:18px}
+.panel{min-width:0}
+.tradingview-panel{padding:18px}
+.tradingview-frame{height: min(70vh,760px);min-height:560px;border-color:var(--line);border-radius:13px}
+.tradingview-widget-container{min-width:0}
+.table-wrap{max-width:100%;overscroll-behavior-x:contain}
+input,select,textarea{min-height:42px}
+textarea{min-height:90px}
+.cal-day{transition:background .15s ease,border-color .15s ease}
+.cal-day:not(.blank):hover{border-color:var(--blue)}
+.foot{line-height:1.6}
+
+/* Tablet */
+@media(max-width:1000px){
+  .wrap{padding:20px 16px 40px}
+  .layout{grid-template-columns:minmax(260px,320px) minmax(0,1fr)}
+  .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .tradingview-frame{height:620px;min-height:500px}
+}
+
+/* Mobile */
+@media(max-width:700px){
+  .wrap{padding:12px 10px 28px}
+  .top{padding:15px;gap:13px;margin-bottom:14px;border-radius:15px}
+  .top>div:first-child{width:100%}
+  .account-controls{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto}
+  .account-controls select{width:100%;min-width:0}
+  .top>.actions{width:100%!important;display:grid!important;grid-template-columns:1fr 1fr 1fr;gap:7px}
+  .top>.actions button{padding:9px 6px;font-size:12px;white-space:nowrap}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:12px}
+  .stat{padding:12px;border-radius:13px;min-width:0}
+  .stat .label{font-size:11px}
+  .stat .value{font-size:20px;overflow-wrap:anywhere}
+  .stat .balance-edit{font-size:10px;flex-wrap:wrap}
+  .layout{grid-template-columns:minmax(0,1fr);gap:12px}
+  .panel,.calendar-panel{padding:13px;border-radius:14px}
+  .tradingview-panel{padding:12px;margin-bottom:12px}
+  .tradingview-frame{height:540px;min-height:480px;border-radius:10px}
+  .cal-head{align-items:flex-start}
+  .cal-nav{gap:6px}
+  .cal-nav button{min-width:38px;min-height:38px;padding:6px 10px}
+  .cal-grid{gap:3px}
+  .cal-day{min-height:58px;padding:4px 2px;border-radius:7px}
+  .cal-day .daynum{font-size:10px}
+  .cal-day .daypnl{font-size:9px;line-height:1.2;margin-top:5px}
+  .cal-day .daycount{font-size:8px}
+  .cal-summary{gap:8px 14px}
+  .two{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .actions{gap:7px}
+  .actions button{flex:1}
+  th,td{padding:10px 8px;font-size:12px}
+}
+
+/* Narrow phones */
+@media(max-width:380px){
+  .wrap{padding-left:7px;padding-right:7px}
+  .top>.actions button{font-size:11px}
+  .stat .value{font-size:18px}
+  .two{grid-template-columns:1fr}
+  .tradingview-frame{height:490px;min-height:440px}
+  .cal-day{min-height:52px}
+}
+
+</style>
+</head>
+<body>
+<div id="brandSplash" aria-label="WE CORE GLOBAL">
+  <img src="data:image/webp;base64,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" alt="WE CORE GLOBAL logo">
+  <div class="brand-line"></div>
+  <div class="brand-name">WE CORE GLOBAL</div>
+</div>
+<script>
+(function(){
+  const splash=document.getElementById('brandSplash');
+  if(!splash) return;
+  const startSplash=()=>{
+    setTimeout(()=>splash.classList.add('hide'),3600);
+    setTimeout(()=>splash.remove(),4500);
+  };
+  if(document.readyState==='complete') startSplash();
+  else window.addEventListener('load',startSplash,{once:true});
+})();
+</script>
+
+<div class="wrap">
+  <header class="top">
+    <div><h1>📈 Trade Journal</h1><div class="sub">Track your trades. Review your decisions. Improve your process.</div></div>
+    <div class="account-controls">
+      <select id="accountSelect" aria-label="Select trading account"></select>
+      <button type="button" class="secondary" id="addAccountBtn">+ Add account</button>
+    </div>
+    <div class="actions" style="margin:0"><button class="secondary" id="exportBtn">Export CSV</button><button class="secondary" id="exportPdfBtn">Export PDF</button><button class="secondary" id="clearBtn">Clear all</button></div>
+  </header>
+
+  <section class="stats">
+    <div class="stat">
+      <div class="label">Account Balance</div>
+      <div class="value" id="accountBalance">$0.00</div>
+      <div class="balance-edit">Starting <input id="startingBalance" type="number" step="any" placeholder="0.00"></div>
+    </div>
+    <div class="stat"><div class="label">Total trades</div><div class="value" id="total">0</div></div>
+    <div class="stat"><div class="label">Net P/L</div><div class="value" id="net">$0.00</div></div>
+    <div class="stat"><div class="label">Win rate</div><div class="value" id="winrate">0%</div></div>
+    <div class="stat"><div class="label">Wins / Losses</div><div class="value" id="wl">0 / 0</div></div>
+  </section>
+
+
+  <section class="panel tradingview-panel">
+    <div class="cal-head">
+      <div>
+        <h2 style="margin:0">TradingView Chart</h2>
+        <div class="sub">Official TradingView chart · Select symbols and timeframes in the chart toolbar</div>
+      </div>
+    </div>
+    <div class="drawing-favs" id="drawingFavorites" aria-label="Drawing favorites toolbar">
+      <span class="drawing-favs-label">★ DRAWING FAVORITES</span>
+      <button type="button" class="draw-tool" data-draw-tool="trendline">／ Trendline</button>
+      <button type="button" class="draw-tool" data-draw-tool="horizontal">━ Horizontal</button>
+      <button type="button" class="draw-tool" data-draw-tool="vertical">┃ Vertical</button>
+      <button type="button" class="draw-tool" data-draw-tool="rectangle">▱ Rectangle</button>
+      <button type="button" class="draw-tool" data-draw-tool="fib">⌁ Fibonacci</button>
+      <button type="button" class="draw-action" id="undoDrawingBtn">Undo</button>
+      <button type="button" class="draw-action" id="clearDrawingsBtn">Clear</button>
+    </div>
+    <p class="draw-hint" id="drawingHint">Choose a drawing tool, then click the chart. Trendline, Rectangle and Fibonacci need two clicks. Drawings are saved per symbol in this browser.</p>
+    <div class="chart-workspace">
+      <div class="tradingview-frame">
+        <div id="tradingviewChart" class="tradingview-widget-container" style="height:100%;width:100%"></div>
+        <canvas id="drawingOverlay" aria-label="Chart drawing overlay"></canvas>
+      </div>
+      <aside class="watchlist-panel" aria-label="Watchlist">
+        <h3>☆ Watchlist</h3>
+        <div class="watchlist-add">
+          <input id="watchlistSymbolInput" type="text" placeholder="e.g. OANDA:EURUSD" aria-label="Add symbol to watchlist">
+          <button type="button" class="secondary" id="addWatchlistSymbolBtn">Add</button>
+        </div>
+        <div class="watchlist-items" id="watchlistItems"></div>
+        <div class="watchlist-note">Select a symbol to load it on the chart. Your watchlist is saved in this browser.</div>
+      </aside>
+    </div>
+  </section>
+<section class="calendar-panel">
+    <div class="cal-head">
+      <div><h2 style="margin:0">P/L Calendar</h2><div class="sub">Daily profit and loss from your saved trades</div></div>
+      <div class="cal-nav"><button type="button" class="secondary" id="prevMonth" aria-label="Previous month">‹</button><strong id="calMonth">Month</strong><button type="button" class="secondary" id="nextMonth" aria-label="Next month">›</button></div>
+    </div>
+    <div class="cal-grid" id="calendarGrid"></div>
+    <div class="cal-summary">
+      <span>Monthly P/L <b id="monthPnl">$0.00</b></span>
+      <span>Trading days <b id="monthDays">0</b></span>
+      <span>Trades <b id="monthTrades">0</b></span>
+    </div>
+  </section>
+
+  <main class="layout">
+    <section class="panel">
+      <h2 id="formTitle">Add a trade</h2>
+      <form id="tradeForm">
+        <div class="two">
+          <div class="field"><label for="date">Date</label><input id="date" type="date" required></div>
+          <div class="field"><label for="symbol">Symbol</label><input id="symbol" value="XAUUSD" required></div>
+        </div>
+        <div class="two">
+          <div class="field"><label for="side">Direction</label><select id="side"><option>Buy</option><option>Sell</option></select></div>
+          <div class="field"><label for="result">Result</label><select id="result"><option>Win</option><option>Loss</option><option>Break-even</option></select></div>
+        </div>
+        <div class="two">
+          <div class="field"><label for="entry">Entry price</label><input id="entry" type="number" step="any" placeholder="e.g. 2650.50"></div>
+          <div class="field"><label for="exit">Exit price</label><input id="exit" type="number" step="any" placeholder="e.g. 2655.50"></div>
+        </div>
+        <div class="two">
+          <div class="field"><label for="tp">Take Profit (TP)</label><input id="tp" type="number" step="any" placeholder="TP price"></div>
+          <div class="field"><label for="sl">Stop Loss (SL)</label><input id="sl" type="number" step="any" placeholder="SL price"></div>
+        </div>
+        <div class="two">
+          <div class="field"><label for="lot">Lot size</label><input id="lot" type="number" step="any" min="0" placeholder="e.g. 0.01"></div>
+          <div class="field"><label for="entries">Number of entries</label><input id="entries" type="number" step="1" min="1" value="1" placeholder="e.g. 3"></div>
+        </div>
+        <div class="two">
+          <div class="field"><label for="pnl">Actual Profit / Loss ($)</label><input id="pnl" type="number" step="any" placeholder="Enter closed-trade P/L" required></div>
+          <div class="field"><label>Auto estimate</label><div style="background:#f7f7ff;border:1px solid var(--line);border-radius:9px;padding:9px 10px;font-size:12px"><div>TP: <b id="expectedProfit" class="green">—</b></div><div>SL: <b id="expectedLoss" class="red">—</b></div></div></div>
+        </div>
+        <div class="foot">Auto estimate assumes a standard XAUUSD contract size of 100 oz per lot. Number of entries is recorded for your journal; it does not change the estimate. Spread, commission and swap are excluded.</div>
+        <div class="field"><label for="entryType">Entry Model</label><input id="entryType" type="text" placeholder="Type your entry model"></div>
+        <div class="field"><label for="notes">Mistakes / Lessons learned</label><textarea id="notes" placeholder="Why did you enter? What went well? What will you improve?"></textarea></div>
+        <div class="actions"><button type="submit" id="saveBtn">Save trade</button><button type="button" class="secondary" id="cancelEdit" style="display:none">Cancel edit</button></div>
+      </form>
+      <div class="foot">Your journal is saved in this browser on this device. Export CSV regularly as a backup.</div>
+    </section>
+
+    <section class="panel">
+      <div class="top" style="margin-bottom:8px"><h2 style="margin:0">Trade history</h2><span class="pill" id="countPill">0 records</span></div>
+      <div class="table-wrap">
+        <table><thead><tr><th>Date</th><th>Symbol</th><th>Side</th><th>Entries</th><th>Entry type</th><th>P/L</th><th>Notes</th><th>Action</th></tr></thead>
+        <tbody id="tradeRows"><tr><td colspan="8" class="empty">No trades yet. Add your first trade.</td></tr></tbody></table>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+(function(){
+'use strict';
+
+// ---------- Multi-account storage & shared state ----------
+const STORAGE_KEY = 'simpleTradeJournal_v1'; // legacy single-account trades
+const BALANCE_KEY = STORAGE_KEY + '_startingBalance';
+const ACCOUNTS_KEY = 'simpleTradeJournal_accounts_v1';
+const ACTIVE_ACCOUNT_KEY = ACCOUNTS_KEY + '_activeId';
+const XAUUSD_CONTRACT_SIZE = 100;
+
+function readLegacyTrades(){
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    return Array.isArray(saved) ? saved : [];
+  } catch (error) {
+    console.warn('Could not read legacy trade data:', error);
+    return [];
+  }
+}
+
+function loadAccounts(){
+  try {
+    const saved = localStorage.getItem(ACCOUNTS_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length) {
+        return parsed.map((account, index) => ({
+          id: String(account.id || `account_${index + 1}`),
+          name: String(account.name || `Account ${index + 1}`),
+          startingBalance: Number(account.startingBalance) || 0,
+          trades: Array.isArray(account.trades) ? account.trades : []
+        }));
+      }
+    }
+  } catch (error) {
+    console.warn('Could not read account data:', error);
+  }
+
+  // One-time migration: preserve the old trades and starting balance in Account 1.
+  const migratedAccount = {
+    id: 'account_1',
+    name: 'Account 1',
+    startingBalance: Number(localStorage.getItem(BALANCE_KEY)) || 0,
+    trades: readLegacyTrades()
+  };
+  localStorage.setItem(ACCOUNTS_KEY, JSON.stringify([migratedAccount]));
+  localStorage.setItem(ACTIVE_ACCOUNT_KEY, migratedAccount.id);
+  return [migratedAccount];
+}
+
+let accounts = loadAccounts();
+let activeAccountId = localStorage.getItem(ACTIVE_ACCOUNT_KEY);
+if (!accounts.some(account => account.id === activeAccountId)) {
+  activeAccountId = accounts[0].id;
+}
+let editingId = null;
+let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+
+const getActiveAccount = () => accounts.find(account => account.id === activeAccountId) || accounts[0];
+const getActiveTrades = () => getActiveAccount().trades;
+const $ = id => document.getElementById(id);
+const money = n => (n < 0 ? '-$' : '$') + Math.abs(n).toFixed(2);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[c]));
+const netPnl = () => getActiveTrades().reduce((s, t) => s + Number(t.pnl || 0), 0);
+
+function persist(){
+  localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
+  localStorage.setItem(ACTIVE_ACCOUNT_KEY, activeAccountId);
+  render();
+}
+
+function renderAccountSelector(){
+  $('accountSelect').innerHTML = accounts.map(account =>
+    `<option value="${esc(account.id)}">${esc(account.name)}</option>`
+  ).join('');
+  $('accountSelect').value = activeAccountId;
+}
+
+// ---------- Stats + trade history table ----------
+function render(){
+  const account = getActiveAccount();
+  const trades = account.trades;
+  const total = trades.length;
+  const wins = trades.filter(t => t.result === 'Win').length;
+  const losses = trades.filter(t => t.result === 'Loss').length;
+  const net = netPnl();
+
+  renderAccountSelector();
+  $('startingBalance').value = account.startingBalance;
+  $('accountBalance').textContent = money(account.startingBalance + net);
+  $('total').textContent = total;
+  $('net').textContent = money(net);
+  $('net').className = 'value ' + (net > 0 ? 'green' : net < 0 ? 'red' : '');
+  $('winrate').textContent = (total ? (wins / total * 100) : 0).toFixed(1) + '%';
+  $('wl').textContent = wins + ' / ' + losses;
+  $('countPill').textContent = total + ' records';
+
+  const rows = [...trades]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .map(t => `<tr>
+      <td>${esc(t.date)}</td>
+      <td><b>${esc(t.symbol)}</b></td>
+      <td>${esc(t.side)}</td>
+      <td>${esc(t.entries ?? 1)}</td>
+      <td>${esc(t.entryType || t.setup || '—')}</td>
+      <td class="${t.pnl > 0 ? 'green' : t.pnl < 0 ? 'red' : ''}">${money(Number(t.pnl))}</td>
+      <td title="${esc(t.notes)}">${esc(t.notes || '—').slice(0, 35)}</td>
+      <td>
+        <button class="secondary small" data-action="edit" data-id="${esc(t.id)}">Edit</button>
+        <button class="danger small" data-action="delete" data-id="${esc(t.id)}">Delete</button>
+      </td>
+    </tr>`)
+    .join('');
+  // 8 <td> above, matching the 8 <th> in the table header
+  // (Date, Symbol, Side, Entries, Entry type, P/L, Notes, Action) — a
+  // missing "Entries" cell here used to shift every later column over by one.
+
+  $('tradeRows').innerHTML = rows || '<tr><td colspan="8" class="empty">No trades yet. Add your first trade.</td></tr>';
+  renderCalendar();
+}
+
+// Edit/Delete buttons are recreated every render(), so one delegated listener
+// on the table body handles all of them — no inline onclick="", no functions
+// hanging off `window`.
+$('tradeRows').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-action]');
+  if (!btn) return;
+  const { action, id } = btn.dataset;
+  if (action === 'edit') editTrade(id);
+  else if (action === 'delete') deleteTrade(id);
+});
+
+function editTrade(id){
+  const t = getActiveTrades().find(x => x.id === id);
+  if (!t) return;
+  editingId = id;
+  const fields = ['date', 'symbol', 'side', 'result', 'entry', 'exit', 'tp', 'sl', 'lot', 'entries', 'pnl', 'entryType', 'notes'];
+  for (const key of fields){
+    let value;
+    if (key === 'entryType') value = t.entryType || t.setup || '';
+    else if (key === 'entries') value = t.entries ?? 1;
+    else value = t[key];
+    $(key).value = value ?? '';
+  }
+  calculateEstimates();
+  $('formTitle').textContent = 'Edit trade';
+  $('saveBtn').textContent = 'Update trade';
+  $('cancelEdit').style.display = 'inline-block';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function deleteTrade(id){
+  if (!confirm('Delete this trade?')) return;
+  const account = getActiveAccount();
+  account.trades = account.trades.filter(t => t.id !== id);
+  persist();
+  if (editingId === id) resetForm();
+}
+
+// ---------- P/L calendar ----------
+function renderCalendar(){
+  const year = calendarMonth.getFullYear(), month = calendarMonth.getMonth();
+  $('calMonth').textContent = calendarMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+
+  const first = new Date(year, month, 1);
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const offset = first.getDay();
+
+  const monthTrades = getActiveTrades().filter(t => {
+    const d = new Date(t.date + 'T00:00:00');
+    return d.getFullYear() === year && d.getMonth() === month;
+  });
+
+  const byDay = {};
+  monthTrades.forEach(t => {
+    const day = Number(t.date.slice(8, 10));
+    if (!byDay[day]) byDay[day] = { pnl: 0, count: 0 };
+    byDay[day].pnl += Number(t.pnl || 0);
+    byDay[day].count++;
+  });
+
+  const monthTotal = monthTrades.reduce((s, t) => s + Number(t.pnl || 0), 0);
+  $('monthPnl').textContent = money(monthTotal);
+  $('monthPnl').className = monthTotal > 0 ? 'green' : monthTotal < 0 ? 'red' : '';
+  $('monthDays').textContent = Object.keys(byDay).length;
+  $('monthTrades').textContent = monthTrades.length;
+
+  const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  let cells = dayNames.map(n => `<div class="cal-dow">${n}</div>`).join('');
+  for (let i = 0; i < offset; i++) cells += '<div class="cal-day blank"></div>';
+  for (let day = 1; day <= daysInMonth; day++){
+    const d = byDay[day];
+    const cls = d ? (d.pnl > 0 ? 'profit' : d.pnl < 0 ? 'loss' : '') : '';
+    cells += `<div class="cal-day ${cls}">
+      <span class="daynum">${day}</span>
+      ${d ? `<span class="daypnl ${d.pnl > 0 ? 'green' : d.pnl < 0 ? 'red' : ''}">${money(d.pnl)}</span>
+             <span class="daycount">${d.count} trade${d.count === 1 ? '' : 's'}</span>` : ''}
+    </div>`;
+  }
+  $('calendarGrid').innerHTML = cells;
+}
+$('prevMonth').addEventListener('click', () => {
+  calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1);
+  renderCalendar();
+});
+$('nextMonth').addEventListener('click', () => {
+  calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1);
+  renderCalendar();
+});
+
+// ---------- Live TP/SL estimate ----------
+function calculateEstimates(){
+  const entry = Number($('entry').value);
+  const lot = Number($('lot').value);
+  const tp = $('tp').value === '' ? null : Number($('tp').value);
+  const sl = $('sl').value === '' ? null : Number($('sl').value);
+  const side = $('side').value;
+  const fmt = v => v === null ? '—' : money(v);
+  const valid = Number.isFinite(entry) && entry > 0 && Number.isFinite(lot) && lot > 0;
+
+  let profit = null, loss = null;
+  if (valid && tp !== null) profit = (side === 'Buy' ? tp - entry : entry - tp) * lot * XAUUSD_CONTRACT_SIZE;
+  if (valid && sl !== null) loss = (side === 'Buy' ? sl - entry : entry - sl) * lot * XAUUSD_CONTRACT_SIZE;
+
+  $('expectedProfit').textContent = fmt(profit);
+  $('expectedLoss').textContent = fmt(loss);
+  $('expectedProfit').className = profit === null ? '' : (profit >= 0 ? 'green' : 'red');
+  $('expectedLoss').className = loss === null ? '' : (loss <= 0 ? 'red' : 'green');
+}
+['entry', 'tp', 'sl', 'lot', 'side'].forEach(id => $(id).addEventListener('input', calculateEstimates));
+
+// ---------- Add / edit form ----------
+function resetForm(){
+  $('tradeForm').reset();
+  $('date').value = new Date().toISOString().slice(0, 10);
+  $('symbol').value = 'XAUUSD';
+  $('entries').value = 1;
+  calculateEstimates();
+  editingId = null;
+  $('formTitle').textContent = 'Add a trade';
+  $('saveBtn').textContent = 'Save trade';
+  $('cancelEdit').style.display = 'none';
+}
+$('date').value = new Date().toISOString().slice(0, 10);
+
+// ---------- Account management ----------
+$('accountSelect').addEventListener('change', () => {
+  activeAccountId = $('accountSelect').value;
+  localStorage.setItem(ACTIVE_ACCOUNT_KEY, activeAccountId);
+  resetForm();
+  render();
+});
+
+$('addAccountBtn').addEventListener('click', () => {
+  const nextNumber = accounts.length + 1;
+  const requestedName = prompt('Enter a name for the new account:', `Account ${nextNumber}`);
+  if (requestedName === null) return;
+  const name = requestedName.trim();
+  if (!name) { alert('Please enter an account name.'); return; }
+  const account = {
+    id: `account_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+    name,
+    startingBalance: 0,
+    trades: []
+  };
+  accounts.push(account);
+  activeAccountId = account.id;
+  editingId = null;
+  persist();
+  resetForm();
+});
+
+$('startingBalance').addEventListener('input', () => {
+  getActiveAccount().startingBalance = Number($('startingBalance').value) || 0;
+  localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
+  $('accountBalance').textContent = money(getActiveAccount().startingBalance + netPnl());
+});
+
+$('tradeForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const t = {
+    id: editingId || String(Date.now()),
+    date: $('date').value,
+    symbol: $('symbol').value.trim().toUpperCase(),
+    side: $('side').value,
+    result: $('result').value,
+    entry: $('entry').value,
+    exit: $('exit').value,
+    tp: $('tp').value,
+    sl: $('sl').value,
+    lot: $('lot').value,
+    entries: Math.max(1, Number($('entries').value) || 1),
+    pnl: Number($('pnl').value),
+    entryType: $('entryType').value,
+    notes: $('notes').value.trim()
+  };
+  const account = getActiveAccount();
+  if (editingId) account.trades = account.trades.map(x => x.id === editingId ? t : x);
+  else account.trades.push(t);
+  persist();
+  resetForm();
+});
+
+$('cancelEdit').addEventListener('click', resetForm);
+$('clearBtn').addEventListener('click', () => {
+  if (confirm('Delete every trade in this account? This cannot be undone.')){
+    getActiveAccount().trades = [];
+    persist();
+    resetForm();
+  }
+});
+
+// ---------- Export: PDF ----------
+$('exportPdfBtn').addEventListener('click', () => {
+  const account = getActiveAccount();
+  const trades = account.trades;
+  const sorted = [...trades].sort((a, b) => a.date.localeCompare(b.date));
+  const net = trades.reduce((s, t) => s + Number(t.pnl || 0), 0);
+  const wins = trades.filter(t => t.result === 'Win').length;
+  const losses = trades.filter(t => t.result === 'Loss').length;
+  const rate = trades.length ? (wins / trades.length * 100) : 0;
+
+  const rows = sorted.map(t => `<tr>
+    <td>${esc(t.date)}</td><td>${esc(t.symbol)}</td><td>${esc(t.side)}</td>
+    <td>${esc(t.entryType || t.setup || '—')}</td><td>${esc(t.entry || '—')}</td><td>${esc(t.exit || '—')}</td>
+    <td>${esc(t.tp || '—')}</td><td>${esc(t.sl || '—')}</td>
+    <td>${esc(t.lot || '—')}</td><td>${esc(t.entries ?? 1)}</td>
+    <td class="${Number(t.pnl) >= 0 ? 'pos' : 'neg'}">${money(Number(t.pnl))}</td>
+    <td>${esc(t.notes || '—')}</td>
+  </tr>`).join('');
+  // 12 <td> above, matching the 12 <th> in the report header
+  // (…Entry, Exit, TP, SL, Lot, Entries…) — TP and SL used to be skipped
+  // here, which pushed Lot/Entries/P&L/Notes left by two columns and left
+  // the printed P&L and Notes columns blank.
+
+  const w = window.open('', '_blank');
+  if (!w){ alert('Please allow pop-ups to export the PDF.'); return; }
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Trading Journal Report</title>
+    <style>
+      body{font-family:Arial,sans-serif;color:#172033;padding:28px}
+      h1{margin:0 0 5px;font-size:24px}
+      p{color:#586174;margin:0 0 18px}
+      .summary{display:flex;gap:25px;flex-wrap:wrap;margin:18px 0 24px}
+      .summary div{border:1px solid #d9deea;border-radius:8px;padding:10px 14px;min-width:100px}
+      .summary b{display:block;font-size:18px;margin-top:4px}
+      table{width:100%;border-collapse:collapse;font-size:10px}
+      th,td{border:1px solid #d9deea;padding:7px;text-align:left;vertical-align:top}
+      th{background:#edf1f8}
+      .pos{color:#087a50}
+      .neg{color:#c02e48}
+      @page{size:landscape;margin:12mm}
+      @media print{body{padding:0}}
+    </style></head><body>
+    <h1>Trading Journal Report — ${esc(account.name)}</h1><p>Order Flow journal · Generated ${new Date().toLocaleString()}</p>
+    <div class="summary">
+      <div>Total trades<b>${trades.length}</b></div>
+      <div>Net P/L<b>${money(net)}</b></div>
+      <div>Win rate<b>${rate.toFixed(1)}%</b></div>
+      <div>Wins / Losses<b>${wins} / ${losses}</b></div>
+    </div>
+    <table><thead><tr><th>Date</th><th>Symbol</th><th>Side</th><th>Entry type</th><th>Entry</th><th>Exit</th><th>TP</th><th>SL</th><th>Lot</th><th>Entries</th><th>P/L</th><th>Notes</th></tr></thead>
+    <tbody>${rows || '<tr><td colspan="12">No trades recorded.</td></tr>'}</tbody></table>
+    <script>window.onload=()=>window.print();<\/script></body></html>`);
+  w.document.close();
+});
+
+// ---------- Export: CSV ----------
+$('exportBtn').addEventListener('click', () => {
+  const account = getActiveAccount();
+  const trades = account.trades;
+  const cols = ['date', 'symbol', 'side', 'result', 'entry', 'exit', 'tp', 'sl', 'lot', 'entries', 'pnl', 'entryType', 'notes'];
+  const csv = [
+    cols.join(','),
+    ...trades.map(t => cols.map(k => '"' + String(t[k] ?? '').replace(/"/g, '""') + '"').join(','))
+  ].join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = `trade-journal-${account.name.replace(/[^a-z0-9-_]+/gi, '-')}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+// ---------- TradingView chart + separate watchlist ----------
+const WATCHLIST_KEY = 'tradeJournal_chartWatchlist_v1';
+const OLD_FAVORITES_KEY = 'tradeJournal_chartFavorites_v1';
+const DEFAULT_CHART_SYMBOL = 'OANDA:XAUUSD';
+let currentChartSymbol = DEFAULT_CHART_SYMBOL;
+let watchlistSymbols = [DEFAULT_CHART_SYMBOL, 'OANDA:EURUSD', 'OANDA:GBPUSD'];
+try {
+  const savedWatchlist = JSON.parse(localStorage.getItem(WATCHLIST_KEY) || 'null');
+  if (Array.isArray(savedWatchlist)) watchlistSymbols = [...new Set(savedWatchlist.filter(x => typeof x === 'string').map(x => x.trim().toUpperCase()).filter(Boolean))];
+  else {
+    // Migrate the previous saved-symbol favourites into the new separate watchlist.
+    const oldSaved = JSON.parse(localStorage.getItem(OLD_FAVORITES_KEY) || '[]');
+    if (Array.isArray(oldSaved) && oldSaved.length) watchlistSymbols = [...new Set([DEFAULT_CHART_SYMBOL, ...oldSaved.filter(x => typeof x === 'string').map(x => x.trim().toUpperCase()).filter(Boolean)])];
+    localStorage.setItem(WATCHLIST_KEY, JSON.stringify(watchlistSymbols));
+  }
+} catch (error) { console.warn('Could not load watchlist:', error); }
+
+function saveWatchlist() { localStorage.setItem(WATCHLIST_KEY, JSON.stringify(watchlistSymbols)); }
+function renderWatchlist() {
+  const list = $('watchlistItems');
+  list.innerHTML = watchlistSymbols.map(symbol => `
+    <div class="watchlist-item">
+      <button type="button" class="watchlist-symbol ${symbol === currentChartSymbol ? 'active' : ''}" data-watch-symbol="${esc(symbol)}">${esc(symbol)}</button>
+      <button type="button" class="watchlist-remove" data-remove-watch-symbol="${esc(symbol)}" aria-label="Remove ${esc(symbol)}" title="Remove">×</button>
+    </div>`).join('') || '<div class="empty" style="padding:14px 4px;font-size:12px">Watchlist is empty.</div>';
+}
+function renderTradingViewChart(symbol) {
+  currentChartSymbol = symbol;
+  const host = $('tradingviewChart');
+  host.innerHTML = '';
+  const widget = document.createElement('div');
+  widget.className = 'tradingview-widget-container__widget';
+  widget.style.cssText = 'height:calc(100% - 32px);width:100%';
+  const copyright = document.createElement('div');
+  copyright.className = 'tradingview-widget-copyright';
+  copyright.innerHTML = '<a href="https://www.tradingview.com/" rel="noopener nofollow" target="_blank">Charting platform by TradingView</a>';
+  const script = document.createElement('script');
+  script.type = 'text/javascript';
+  script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
+  script.async = true;
+  script.text = JSON.stringify({
+    allow_symbol_change:true, calendar:false, details:false,
+    hide_side_toolbar:false, hide_top_toolbar:false, hide_legend:false,
+    hide_volume:false, hotlist:false, interval:'5', locale:'en',
+    save_image:true, style:'1', symbol, theme:'light',
+    timezone:'Asia/Kolkata', withdateranges:true, autosize:true
+  });
+  host.append(widget, copyright, script);
+  renderWatchlist();
+  redrawDrawings();
+}
+$('addWatchlistSymbolBtn').addEventListener('click', () => {
+  const input = $('watchlistSymbolInput');
+  const symbol = input.value.trim().toUpperCase();
+  if (!symbol) { alert('Enter a TradingView symbol, e.g. OANDA:EURUSD'); return; }
+  if (!watchlistSymbols.includes(symbol)) { watchlistSymbols.push(symbol); saveWatchlist(); }
+  input.value = '';
+  renderTradingViewChart(symbol);
+});
+$('watchlistSymbolInput').addEventListener('keydown', event => { if (event.key === 'Enter') $('addWatchlistSymbolBtn').click(); });
+$('watchlistItems').addEventListener('click', event => {
+  const remove = event.target.closest('[data-remove-watch-symbol]');
+  const select = event.target.closest('[data-watch-symbol]');
+  if (remove) {
+    watchlistSymbols = watchlistSymbols.filter(x => x !== remove.dataset.removeWatchSymbol);
+    saveWatchlist();
+    renderWatchlist();
+  } else if (select) renderTradingViewChart(select.dataset.watchSymbol);
+});
+
+// Drawing favourites: local overlay tools. These annotations are independent of
+// the embedded TradingView iframe, so they are saved locally and positioned on
+// the chart area (not attached to TradingView's internal price/time coordinates).
+const DRAWINGS_KEY = 'tradeJournal_chartDrawings_v1';
+const drawingCanvas = $('drawingOverlay');
+const drawingCtx = drawingCanvas.getContext('2d');
+let activeDrawingTool = '';
+let drawingStart = null;
+let currentDrawings = {};
+try { currentDrawings = JSON.parse(localStorage.getItem(DRAWINGS_KEY) || '{}') || {}; } catch (_) { currentDrawings = {}; }
+const toolHints = {
+  trendline:'Trendline: click the start point, then click the end point.',
+  horizontal:'Horizontal line: click once at the required price level.',
+  vertical:'Vertical line: click once at the required time position.',
+  rectangle:'Rectangle: click two opposite corners.',
+  fib:'Fibonacci: click the swing high/low points.'
+};
+function drawingsForSymbol(){ return currentDrawings[currentChartSymbol] || (currentDrawings[currentChartSymbol] = []); }
+function saveDrawings(){ localStorage.setItem(DRAWINGS_KEY, JSON.stringify(currentDrawings)); }
+function fitDrawingCanvas(){
+  const rect = drawingCanvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  drawingCanvas.width = Math.max(1, Math.round(rect.width*dpr));
+  drawingCanvas.height = Math.max(1, Math.round(rect.height*dpr));
+  drawingCtx.setTransform(dpr,0,0,dpr,0,0);
+  redrawDrawings();
+}
+function drawOne(d){
+  const w=drawingCanvas.clientWidth, h=drawingCanvas.clientHeight;
+  const x1=d.x1*w, y1=d.y1*h, x2=d.x2*w, y2=d.y2*h;
+  drawingCtx.save(); drawingCtx.strokeStyle=d.color||'#e53935'; drawingCtx.fillStyle='rgba(229,57,53,.10)'; drawingCtx.lineWidth=2; drawingCtx.setLineDash(d.dash?[6,4]:[]);
+  if(d.type==='trendline'){drawingCtx.beginPath();drawingCtx.moveTo(x1,y1);drawingCtx.lineTo(x2,y2);drawingCtx.stroke();}
+  if(d.type==='horizontal'){drawingCtx.beginPath();drawingCtx.moveTo(0,y1);drawingCtx.lineTo(w,y1);drawingCtx.stroke();}
+  if(d.type==='vertical'){drawingCtx.beginPath();drawingCtx.moveTo(x1,0);drawingCtx.lineTo(x1,h);drawingCtx.stroke();}
+  if(d.type==='rectangle'){drawingCtx.fillRect(x1,y1,x2-x1,y2-y1);drawingCtx.strokeRect(x1,y1,x2-x1,y2-y1);}
+  if(d.type==='fib'){
+    const levels=[0,.236,.382,.5,.618,.786,1];
+    const top=Math.min(y1,y2), bottom=Math.max(y1,y2), span=bottom-top;
+    levels.forEach(level=>{const y=top+span*level; drawingCtx.beginPath();drawingCtx.moveTo(0,y);drawingCtx.lineTo(w,y);drawingCtx.stroke();drawingCtx.setLineDash([]);drawingCtx.font='11px system-ui';drawingCtx.fillStyle='#c62828';drawingCtx.fillText(`${(level*100).toFixed(1)}%`,8,Math.max(12,y-4));drawingCtx.setLineDash([6,4]);});
+  }
+  drawingCtx.restore();
+}
+function redrawDrawings(){
+  const w=drawingCanvas.clientWidth,h=drawingCanvas.clientHeight;
+  drawingCtx.clearRect(0,0,w,h);
+  drawingsForSymbol().forEach(drawOne);
+}
+function setDrawingTool(tool){
+  activeDrawingTool=activeDrawingTool===tool?'':tool; drawingStart=null;
+  drawingCanvas.classList.toggle('enabled',!!activeDrawingTool);
+  document.querySelectorAll('[data-draw-tool]').forEach(b=>b.classList.toggle('active',b.dataset.drawTool===activeDrawingTool));
+  $('drawingHint').textContent=activeDrawingTool?(toolHints[activeDrawingTool]+' Click the selected tool again to exit drawing mode.'):'Choose a drawing tool, then click the chart. Drawings are saved per symbol.';
+}
+document.querySelectorAll('[data-draw-tool]').forEach(button=>button.addEventListener('click',()=>setDrawingTool(button.dataset.drawTool)));
+drawingCanvas.addEventListener('click',event=>{
+  if(!activeDrawingTool)return;
+  const rect=drawingCanvas.getBoundingClientRect();
+  const point={x:Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width)),y:Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height))};
+  if(activeDrawingTool==='horizontal'||activeDrawingTool==='vertical'){
+    drawingsForSymbol().push({type:activeDrawingTool,x1:point.x,y1:point.y,x2:point.x,y2:point.y});
+    saveDrawings(); redrawDrawings(); return;
+  }
+  if(!drawingStart){drawingStart=point;$('drawingHint').textContent='Now click the second point to finish '+activeDrawingTool+'.';return;}
+  drawingsForSymbol().push({type:activeDrawingTool,x1:drawingStart.x,y1:drawingStart.y,x2:point.x,y2:point.y});
+  drawingStart=null;saveDrawings();redrawDrawings();
+});
+$('undoDrawingBtn').addEventListener('click',()=>{drawingsForSymbol().pop();saveDrawings();redrawDrawings();});
+$('clearDrawingsBtn').addEventListener('click',()=>{if(confirm('Clear all drawings for '+currentChartSymbol+'?')){currentDrawings[currentChartSymbol]=[];saveDrawings();redrawDrawings();}});
+window.addEventListener('resize',fitDrawingCanvas);
+renderTradingViewChart(DEFAULT_CHART_SYMBOL);
+requestAnimationFrame(fitDrawingCanvas);
+renderAccountSelector();
+render();
+})();
+</script>
+</body>
+</html>
